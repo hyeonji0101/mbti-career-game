@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: mbti-career-game
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: TEACHER_KEY
+        sync: false

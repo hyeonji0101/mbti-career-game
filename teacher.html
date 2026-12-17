@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MBTI 진로 탐험 · 교사 화면</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" onerror="this.remove()">
+<link rel="stylesheet" href="/teacher.css">
+<script type="importmap">{ "imports": { "three": "/vendor/three/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="labels"></div>
+
+<header id="topbar">
+  <div class="brand">🧭 MBTI 진로 탐험 <small>진로 밸런스 게임</small></div>
+  <div class="chips">
+    <span class="chip phase" id="phaseChip">광장</span>
+    <span class="chip" id="countChip"><span class="dot on"></span> 접속 0 / 24</span>
+    <span class="chip" id="roundChip">게임 0회</span>
+  </div>
+  <nav>
+    <button class="nb" data-open="qrModal">📱 QR</button>
+    <button class="nb" data-open="rosterModal">👥 명단</button>
+    <button class="nb" id="toRecords">📚 활동 기록</button>
+    <button class="nb" id="restartBtn">🔄 처음부터</button>
+    <button class="nb" data-open="settingsModal">⚙️</button>
+  </nav>
+</header>
+
+<!-- ================= 광장(로비) ================= -->
+<section id="lobbyUI" class="layer">
+  <div class="qr-card" id="qrCard">
+    <div class="qr-title">📱 QR 찍고 입장!</div>
+    <img id="qrSmall" alt="QR">
+    <div class="qr-url" id="urlSmall"></div>
+  </div>
+  <div class="lobby-center">
+    <div class="welcome" id="welcome">
+      <h1>QR 코드로 접속해서<br>나만의 캐릭터를 만들어요!</h1>
+      <p>번호 · 이름 · MBTI를 입력하고 얼굴을 그리면 광장에 내 캐릭터가 나타나요 ✨</p>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress"><div id="joinBar"></div></div>
+      <div class="progress-text" id="joinText"></div>
+    </div>
+    <button class="cta" id="startGame">🎮 밸런스 게임 시작</button>
+  </div>
+  <div class="legend">
+    <div><i style="background:#88619a"></i>NT 분석가형</div>
+    <div><i style="background:#33a474"></i>NF 외교관형</div>
+    <div><i style="background:#4298b4"></i>SJ 관리자형</div>
+    <div><i style="background:#e4ae3a"></i>SP 탐험가형</div>
+  </div>
+</section>
+
+<!-- ================= 문제 ================= -->
+<section id="questionUI" class="layer overlay">
+  <div class="q-wrap">
+    <div class="q-top">
+      <span class="q-no" id="qNo"></span>
+      <h1 id="qTitle"></h1>
+      <p id="qScenario"></p>
+    </div>
+    <div class="q-opts" id="qOpts"></div>
+    <div class="q-bottom">
+      <div class="answer-meter">
+        <div class="am-text"><b id="ansCount">0</b> / <span id="ansTotal">0</span> 명 응답</div>
+        <div class="progress"><div id="ansBar"></div></div>
+        <div class="faces" id="ansFaces"></div>
+      </div>
+      <div class="q-actions">
+        <button class="btn ghost" id="cancelRound">✖ 취소</button>
+        <button class="btn primary big" id="revealBtn">📊 결과 확인</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 결과 ================= -->
+<section id="revealUI" class="layer">
+  <div class="r-head">
+    <div class="r-title"><span id="rNo"></span> <b id="rTitle"></b></div>
+    <div class="r-cols" id="rCols"></div>
+  </div>
+  <div class="r-guides" id="rGuides"></div>
+  <div class="r-drawer" id="rDrawer">
+    <div class="r-talk" id="rTalk"></div>
+    <div class="r-insights" id="rInsights"></div>
+    <div class="r-note">※ MBTI는 나를 이해하는 하나의 ‘렌즈’일 뿐, 정답이나 꼬리표가 아니에요. 같은 유형이어도 상황과 경험에 따라 선택은 얼마든지 달라질 수 있어요.</div>
+  </div>
+  <div class="r-actions">
+    <button class="btn ghost" id="toLobby">🏠 광장으로</button>
+    <button class="btn insight" id="toggleInsight">💡 진로 시사점 보기</button>
+    <button class="btn primary" id="nextQ">다음 문제 ▶</button>
+  </div>
+</section>
+
+<!-- ================= 활동 기록 ================= -->
+<section id="recordsUI" class="layer records">
+  <div class="rec-head">
+    <div>
+      <h1>📚 오늘의 활동 기록</h1>
+      <p id="recMeta"></p>
+    </div>
+    <div class="rec-actions">
+      <button class="btn ghost" id="expCsv">📄 엑셀(CSV) 저장</button>
+      <button class="btn ghost" id="expJson">💾 JSON 저장</button>
+      <button class="btn ghost" onclick="window.print()">🖨️ 인쇄</button>
+      <button class="btn primary" id="recClose">🏠 광장으로</button>
+    </div>
+  </div>
+  <div class="tabs" id="recTabs">
+    <button class="tab sel" data-tab="rounds">🎯 문제별 기록</button>
+    <button class="tab" data-tab="students">🧑‍🎓 학생별 기록</button>
+    <button class="tab" data-tab="class">🧩 우리 반 MBTI</button>
+  </div>
+  <div class="rec-body" id="recBody"></div>
+</section>
+
+<!-- ================= 모달 ================= -->
+<div class="modal" id="pickerModal">
+  <div class="m-card wide">
+    <div class="m-head"><h2>🎮 어떤 상황으로 밸런스 게임을 할까요?</h2><button class="x" data-close>✕</button></div>
+    <div class="picker" id="picker"></div>
+  </div>
+</div>
+
+<div class="modal" id="qrModal">
+  <div class="m-card qr-big">
+    <div class="m-head"><h2>📱 휴대폰 카메라로 QR을 찍어 주세요</h2><button class="x" data-close>✕</button></div>
+    <img id="qrBig" alt="QR">
+    <div class="qr-url big" id="urlBig"></div>
+    <label class="small">접속 주소 선택
+      <select id="urlSelect"></select>
+    </label>
+    <p class="hint">학생 기기가 <b>선생님 컴퓨터와 같은 와이파이</b>에 연결되어 있어야 해요.</p>
+  </div>
+</div>
+
+<div class="modal" id="rosterModal">
+  <div class="m-card wide">
+    <div class="m-head"><h2>👥 접속 명단</h2><button class="x" data-close>✕</button></div>
+    <div class="roster" id="roster"></div>
+  </div>
+</div>
+
+<div class="modal" id="settingsModal">
+  <div class="m-card">
+    <div class="m-head"><h2>⚙️ 설정</h2><button class="x" data-close>✕</button></div>
+    <label class="field">우리 반 학생 수
+      <input type="number" id="expectedInput" min="1" max="60">
+    </label>
+    <label class="field">외부 접속 주소 (선택)
+      <input type="text" id="publicUrlInput" placeholder="예: https://xxxx.trycloudflare.com">
+      <small>학교 와이파이에서 접속이 안 될 때 터널 주소를 넣으면 QR이 이 주소로 바뀌어요.</small>
+    </label>
+    <button class="btn primary" id="saveSettings" style="width:100%">저장</button>
+    <hr>
+    <p class="small">다른 기기(태블릿 등)에서 교사 화면을 열려면 이 주소를 쓰세요:<br><code id="teacherLink"></code></p>
+    <button class="btn danger" id="resetAll" style="width:100%">🔄 새 수업 시작 (현재 기록은 data/archive 폴더에 보관)</button>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="serverDown" class="denied"><div><h1>🔌 서버가 꺼져 있어요</h1><p>폴더의 <b>start.bat</b>을 더블클릭해서 서버를 켜 주세요.<br>서버가 켜지면 이 화면이 자동으로 처음 화면으로 돌아와요.</p></div></div>
+<div id="denied" class="denied"><div><h1>🔒 교사 키가 필요해요</h1><p>서버 창(검은 창)에 표시된 <b>교사 화면 주소</b>로 접속해 주세요.</p></div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script type="module" src="/teacher.js"></script>
+</body>
+</html>

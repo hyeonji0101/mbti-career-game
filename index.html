@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d1b3a">
+<title>MBTI 진로 탐험 · 학생</title>
+<style>
+  :root{
+    --bg:#1d1b3a; --card:#ffffff; --ink:#222038; --muted:#6c6a86; --line:#e7e5f3;
+    --accent:#6c4cf1; --accent2:#ff7a59;
+    --A:#e21b3c; --B:#1368ce; --C:#d89e00; --D:#26890c;
+    --NT:#88619a; --NF:#33a474; --SJ:#4298b4; --SP:#e4ae3a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:radial-gradient(circle at 20% 0%,#3a2f7a 0%,var(--bg) 60%);color:var(--ink);overscroll-behavior:none}
+  body{display:flex;flex-direction:column;min-height:100dvh}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;color:#fff}
+  header .brand{font-weight:800;font-size:17px;letter-spacing:-.3px}
+  header .who{font-size:13px;opacity:.85;display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#aaa;display:inline-block}
+  .dot.on{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;padding:4px 14px 24px}
+  .screen{display:none;width:100%;max-width:480px;flex-direction:column;gap:14px;animation:pop .35s ease}
+  .screen.active{display:flex}
+  @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  h1{font-size:23px;margin:0 0 6px;letter-spacing:-.5px}
+  h2{font-size:18px;margin:0 0 4px}
+  p.sub{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+  label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+  input.t{width:100%;font-size:18px;padding:13px 14px;border:2px solid var(--line);border-radius:14px;outline:none;font-family:inherit}
+  input.t:focus{border-color:var(--accent)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .mbti-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pair{display:contents}
+  .mb{border:2px solid var(--line);background:#fafaff;border-radius:14px;padding:10px 6px;font-family:inherit;cursor:pointer;text-align:center;transition:.15s}
+  .mb b{display:block;font-size:22px}
+  .mb span{font-size:12px;color:var(--muted)}
+  .mb.sel{border-color:var(--accent);background:var(--accent);color:#fff}
+  .mb.sel span{color:#e8e2ff}
+  .mbti-preview{text-align:center;font-size:40px;font-weight:900;letter-spacing:6px;margin:12px 0 0;color:var(--accent);min-height:48px}
+  .btn{border:0;border-radius:16px;padding:16px;font-size:18px;font-weight:800;font-family:inherit;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),#8f6bff);box-shadow:0 6px 0 #4a2fc0;transition:transform .08s}
+  .btn:active{transform:translateY(3px);box-shadow:0 3px 0 #4a2fc0}
+  .btn:disabled{opacity:.5}
+  .btn.ghost{background:#eeeaff;color:var(--accent);box-shadow:0 4px 0 #d3cbff}
+  .err{color:#e21b3c;font-size:14px;min-height:20px;margin-top:8px;font-weight:600}
+  /* drawing */
+  .canvas-wrap{position:relative;width:min(82vw,340px);aspect-ratio:1;margin:6px auto 4px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 6px #fff,0 0 0 9px var(--accent),0 12px 28px rgba(0,0,0,.3);touch-action:none;background:#ffe3c8}
+  .canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+  .canvas-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:rgba(0,0,0,.25);font-weight:700;font-size:15px;pointer-events:none;text-align:center;line-height:1.6}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+  .sw{width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+  .sw.sel{box-shadow:0 0 0 3px var(--accent);transform:scale(1.12)}
+  .tb{border:2px solid var(--line);background:#fff;border-radius:12px;padding:7px 11px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;color:var(--ink)}
+  .tb.sel{border-color:var(--accent);background:#eeeaff;color:var(--accent)}
+  .size-dot{display:inline-block;border-radius:50%;background:var(--ink);vertical-align:middle}
+  .tool-label{font-size:12px;color:var(--muted);font-weight:700;width:100%;text-align:center;margin-top:2px}
+  /* waiting */
+  .me-card{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+  .avatar{position:relative;width:150px;height:190px;margin:4px auto}
+  .avatar .body{position:absolute;left:35px;top:100px;width:80px;height:84px;border-radius:40px 40px 30px 30px}
+  .avatar .face{position:absolute;left:15px;top:0;width:120px;height:120px;border-radius:50%;background-size:cover;box-shadow:0 4px 12px rgba(0,0,0,.25);animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
+  .tag{display:inline-block;padding:4px 12px;border-radius:99px;color:#fff;font-weight:800;font-size:15px;letter-spacing:1px}
+  .pulse{display:inline-flex;gap:6px;margin-top:8px}
+  .pulse i{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pl 1.2s infinite}
+  .pulse i:nth-child(2){animation-delay:.2s}.pulse i:nth-child(3){animation-delay:.4s}
+  @keyframes pl{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+  /* question */
+  .qhead{color:#fff;text-align:center}
+  .qhead .no{display:inline-block;background:rgba(255,255,255,.15);padding:4px 12px;border-radius:99px;font-size:13px;font-weight:700}
+  .qhead h1{color:#fff;margin-top:8px;font-size:22px}
+  .qhead p{margin:4px 0 0;opacity:.8;font-size:14px}
+  .opts{display:grid;grid-template-columns:1fr;gap:12px}
+  .opt{display:flex;align-items:center;gap:12px;border:0;border-radius:18px;padding:16px 14px;color:#fff;font-family:inherit;text-align:left;cursor:pointer;min-height:78px;box-shadow:0 6px 0 rgba(0,0,0,.25);transition:transform .1s,opacity .2s,filter .2s}
+  .opt:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.25)}
+  .opt .shape{flex:0 0 46px;height:46px;border-radius:12px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900}
+  .opt .txt{font-size:16px;font-weight:700;line-height:1.35}
+  .opt .txt small{display:block;font-size:13px;opacity:.85;font-weight:600;margin-bottom:2px}
+  .opt.o0{background:var(--A)}.opt.o1{background:var(--B)}.opt.o2{background:var(--C)}.opt.o3{background:var(--D)}
+  .opts.chosen .opt{opacity:.35;filter:saturate(.4)}
+  .opts.chosen .opt.mine{opacity:1;filter:none;outline:4px solid #fff;outline-offset:2px;transform:scale(1.02)}
+  .status-pill{color:#fff;text-align:center;font-weight:700;font-size:15px;min-height:22px}
+  /* reveal */
+  .big-emoji{font-size:64px;text-align:center;line-height:1}
+  .choice-box{border-radius:18px;padding:16px;color:#fff;font-weight:800;font-size:18px;line-height:1.4;text-align:center}
+  .jobs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .jobs span{background:#f1eeff;color:var(--accent);padding:6px 11px;border-radius:99px;font-weight:700;font-size:14px}
+  .insight p{margin:8px 0 0;line-height:1.6}
+  .hist{display:flex;flex-direction:column;gap:10px}
+  .hist .h{border:2px solid var(--line);border-radius:14px;padding:12px}
+  .hist .h b{font-size:15px}
+  .hist .h div{font-size:14px;color:var(--muted);margin-top:4px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:14px;font-weight:700;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:10;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  .offline{position:fixed;top:0;left:0;right:0;background:#e21b3c;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:6px;display:none;z-index:20}
+</style>
+</head>
+<body>
+<div class="offline" id="offline">⚠️ 연결이 끊겼어요. 다시 연결하는 중…</div>
+<header>
+  <div class="brand">🧭 MBTI 진로 탐험</div>
+  <div class="who"><span class="dot" id="dot"></span><span id="whoText">접속 중…</span></div>
+</header>
+<main>
+  <!-- 1. 입장 -->
+  <section class="screen" id="s-join">
+    <div class="card">
+      <h1>반가워요! 👋</h1>
+      <p class="sub">번호, 이름, 그리고 오늘 검사한 나의 MBTI를 알려 주세요.</p>
+      <div class="row">
+        <div style="flex:0 0 32%"><label class="f" for="num">번호</label><input class="t" id="num" type="number" inputmode="numeric" min="1" max="99" placeholder="예: 7"></div>
+        <div><label class="f" for="name">이름</label><input class="t" id="name" type="text" maxlength="10" placeholder="이름"></div>
+      </div>
+      <label class="f">나의 MBTI</label>
+      <div class="mbti-grid" id="mbtiGrid"></div>
+      <div class="mbti-preview" id="mbtiPreview">_ _ _ _</div>
+      <div class="err" id="joinErr"></div>
+      <button class="btn" id="joinBtn" style="width:100%">입장하기 🚀</button>
+    </div>
+  </section>
+
+  <!-- 2. 얼굴 그리기 -->
+  <section class="screen" id="s-draw">
+    <div class="card" style="text-align:center;padding:16px 14px">
+      <h2>🎨 내 캐릭터 얼굴을 그려요</h2>
+      <p class="sub">손가락으로 눈, 코, 입을 그려 보세요. 그린 얼굴이 선생님 화면의 3D 캐릭터가 돼요!</p>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="pad" width="512" height="512"></canvas>
+        <div class="canvas-hint" id="hint">여기에 그려요 ✏️<br>(동그라미 = 내 얼굴)</div>
+      </div>
+      <div class="tools" id="penColors"></div>
+      <div class="tools" style="margin-top:8px">
+        <button class="tb sel" data-size="6"><span class="size-dot" style="width:6px;height:6px"></span></button>
+        <button class="tb" data-size="12"><span class="size-dot" style="width:11px;height:11px"></span></button>
+        <button class="tb" data-size="24"><span class="size-dot" style="width:18px;height:18px"></span></button>
+        <button class="tb" id="eraser">🧽 지우개</button>
+        <button class="tb" id="undo">↩️ 되돌리기</button>
+        <button class="tb" id="clear">🗑️ 전부 지우기</button>
+      </div>
+      <div class="tool-label">얼굴 바탕색</div>
+      <div class="tools" id="bgColors"></div>
+      <button class="btn" id="faceDone" style="width:100%;margin-top:14px">완성! 광장으로 보내기 ✨</button>
+    </div>
+  </section>
+
+  <!-- 3. 대기 -->
+  <section class="screen" id="s-wait">
+    <div class="card me-card">
+      <div class="avatar"><div class="body" id="wBody"></div><div class="face" id="wFace"></div></div>
+      <h1 id="wName"></h1>
+      <span class="tag" id="wMbti"></span>
+      <p class="sub" style="margin-top:10px" id="wMsg">선생님 화면에서 내 캐릭터를 찾아보세요!<br>곧 밸런스 게임이 시작돼요.</p>
+      <div class="pulse"><i></i><i></i><i></i></div>
+      <button class="btn ghost" id="redraw" style="margin-top:12px">✏️ 얼굴 다시 그리기</button>
+    </div>
+  </section>
+
+  <!-- 4. 문제 -->
+  <section class="screen" id="s-question">
+    <div class="qhead">
+      <span class="no" id="qNo"></span>
+      <h1 id="qTitle"></h1>
+      <p>👀 선생님 화면의 상황을 읽고 골라 주세요!</p>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div class="status-pill" id="qStatus"></div>
+  </section>
+
+  <!-- 5. 결과 -->
+  <section class="screen" id="s-reveal">
+    <div class="card" style="text-align:center">
+      <div class="big-emoji" id="rEmoji">🎉</div>
+      <h1 style="margin-top:8px">결과 공개!</h1>
+      <p class="sub">선생님 화면에서 나와 같은 선택을 한 친구들을 찾아보세요.</p>
+      <div class="choice-box" id="rChoice" style="margin-top:14px"></div>
+    </div>
+    <div class="card insight" id="rInsight" style="display:none">
+      <h2>💡 이 선택을 한 나는…</h2>
+      <p id="rTrait"></p>
+      <h2 style="margin-top:14px">💼 이런 직업과 잘 어울려요</h2>
+      <div class="jobs" id="rJobs"></div>
+    </div>
+  </section>
+
+  <!-- 6. 마무리 -->
+  <section class="screen" id="s-end">
+    <div class="card" style="text-align:center">
+      <div class="big-emoji">🏆</div>
+      <h1 style="margin-top:8px">오늘 활동 끝! 수고했어요</h1>
+      <p class="sub">MBTI는 정답이 아니라 나를 이해하는 하나의 ‘렌즈’예요.<br>오늘 나의 선택들을 돌아볼까요?</p>
+    </div>
+    <div class="card"><div class="hist" id="hist"></div></div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const STORE = 'mbtiCareerGame.v1';
+  const TEMPER = m => (m[1] === 'N' ? (m[2] === 'T' ? 'NT' : 'NF') : (m[3] === 'J' ? 'SJ' : 'SP'));
+  const TCOL = { NT: '#88619a', NF: '#33a474', SJ: '#4298b4', SP: '#e4ae3a' };
+  const SHAPES = ['▲', '◆', '●', '■'];
+  const LETTERS = ['A', 'B', 'C', 'D'];
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch (_) {}
+  let joined = false, drawing = false, view = null, me = null, myFace = null;
+
+  const socket = io({ auth: { role: 'student' }, reconnectionDelayMax: 3000 });
+
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
+  function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 's-' + id)); }
+
+  // ---------- 입장 폼 ----------
+  const pairs = [['E', '외향', 'I', '내향'], ['S', '감각', 'N', '직관'], ['T', '사고', 'F', '감정'], ['J', '판단', 'P', '인식']];
+  const pick = ['', '', '', ''];
+  pairs.forEach((p, i) => {
+    [0, 2].forEach(k => {
+      const b = document.createElement('button');
+      b.className = 'mb'; b.type = 'button';
+      b.innerHTML = `<b>${p[k]}</b><span>${p[k + 1]}</span>`;
+      b.onclick = () => { pick[i] = p[k]; renderMbti(); };
+      b.dataset.i = i; b.dataset.v = p[k];
+      $('#mbtiGrid').appendChild(b);
+    });
+  });
+  function renderMbti() {
+    document.querySelectorAll('.mb').forEach(b => b.classList.toggle('sel', pick[b.dataset.i] === b.dataset.v));
+    $('#mbtiPreview').textContent = pick.map(x => x || '_').join(' ');
+  }
+  if (saved.num) $('#num').value = saved.num;
+  if (saved.name) $('#name').value = saved.name;
+  if (saved.mbti) saved.mbti.split('').forEach((c, i) => (pick[i] = c));
+  renderMbti();
+
+  function doJoin(auto) {
+    const num = parseInt($('#num').value, 10), name = $('#name').value.trim(), mbti = pick.join('');
+    $('#joinErr').textContent = '';
+    socket.emit('student:join', { num, name, mbti }, res => {
+      if (!res || !res.ok) { if (!auto) $('#joinErr').textContent = res ? res.msg : '연결을 확인해 주세요.'; show('join'); return; }
+      joined = true;
+      saved = { num, name, mbti, sessionId: res.sessionId };
+      localStorage.setItem(STORE, JSON.stringify(saved));
+      if (res.face) myFace = res.face;
+      if (!res.hasFace) drawing = true;
+      if (!auto) toast(`${name} 입장 완료! 🎉`);
+      render();
+    });
+  }
+  $('#joinBtn').onclick = () => doJoin(false);
+
+  // ---------- 그리기 ----------
+  const pad = $('#pad'), ctx = pad.getContext('2d');
+  const PENS = ['#222222', '#ffffff', '#e21b3c', '#ff7a59', '#ffcc00', '#26890c', '#1368ce', '#8e44ad', '#ff8fb1', '#8b5a2b'];
+  const BGS = ['#ffe3c8', '#f6c9a0', '#d9a066', '#8d5a3b', '#fff6a8', '#bde7ff', '#c8f7c5', '#ffd1e8', '#e3d4ff', '#ffffff'];
+  let pen = PENS[0], size = 6, erasing = false, bg = BGS[0];
+  let strokes = [], cur = null;
+  PENS.forEach((c, i) => {
+    const b = document.createElement('button'); b.className = 'sw' + (i === 0 ? ' sel' : ''); b.style.background = c;
+    b.onclick = () => { pen = c; erasing = false; $('#eraser').classList.remove('sel'); document.querySelectorAll('#penColors .sw').forEach(x => x.classList.toggle('sel', x === b)); };
+    $('#penColors').appendChild(b);
+  });
+  BGS.forEach((c, i) => {
+    const b = document.createElement('button'); b.className = 'sw' + (i === 0 ? ' sel' : ''); b.style.background = c;
+    b.onclick = () => { bg = c; $('#canvasWrap').style.background = c; document.querySelectorAll('#bgColors .sw').forEach(x => x.classList.toggle('sel', x === b)); };
+    $('#bgColors').appendChild(b);
+  });
+  document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => {
+    size = +b.dataset.size; document.querySelectorAll('[data-size]').forEach(x => x.classList.toggle('sel', x === b));
+  });
+  $('#eraser').onclick = () => { erasing = !erasing; $('#eraser').classList.toggle('sel', erasing); };
+  $('#undo').onclick = () => { strokes.pop(); redraw(); };
+  $('#clear').onclick = () => { if (strokes.length && confirm('모두 지울까요?')) { strokes = []; redraw(); } };
+
+  function drawStroke(c, s, scale = 1) {
+    c.save();
+    c.globalCompositeOperation = s.erase ? 'destination-out' : 'source-over';
+    c.strokeStyle = s.color; c.fillStyle = s.color; c.lineWidth = s.size * scale; c.lineCap = 'round'; c.lineJoin = 'round';
+    const p = s.pts;
+    if (p.length === 1) { c.beginPath(); c.arc(p[0][0] * scale, p[0][1] * scale, s.size * scale / 2, 0, Math.PI * 2); c.fill(); c.restore(); return; }
+    c.beginPath(); c.moveTo(p[0][0] * scale, p[0][1] * scale);
+    for (let i = 1; i < p.length - 1; i++) {
+      const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2;
+      c.quadraticCurveTo(p[i][0] * scale, p[i][1] * scale, mx * scale, my * scale);
+    }
+    const l = p[p.length - 1]; c.lineTo(l[0] * scale, l[1] * scale); c.stroke(); c.restore();
+  }
+  function redraw() {
+    ctx.clearRect(0, 0, 512, 512);
+    strokes.forEach(s => drawStroke(ctx, s));
+    $('#hint').style.display = strokes.length ? 'none' : 'flex';
+  }
+  function pt(e) { const r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 512, (e.clientY - r.top) / r.height * 512]; }
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault(); pad.setPointerCapture(e.pointerId);
+    cur = { color: pen, size: size * 1.6, erase: erasing, pts: [pt(e)] }; strokes.push(cur); redraw();
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!cur) return; e.preventDefault();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    evs.forEach(ev => cur.pts.push(pt(ev)));
+    redraw();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => pad.addEventListener(t, () => { cur = null; }));
+  document.addEventListener('touchmove', e => { if (e.target === pad) e.preventDefault(); }, { passive: false });
+
+  function exportFace() {
+    const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+    const x = c.getContext('2d');
+    // 획만 먼저 그린 뒤(지우개 반영), 바탕을 뒤에 깔기
+    const lay = document.createElement('canvas'); lay.width = lay.height = S;
+    const lx = lay.getContext('2d'); strokes.forEach(s => drawStroke(lx, s, S / 512));
+    x.save(); x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); x.clip();
+    x.fillStyle = bg; x.fillRect(0, 0, S, S); x.drawImage(lay, 0, 0); x.restore();
+    return c.toDataURL('image/png');
+  }
+  $('#faceDone').onclick = () => {
+    if (!strokes.length && !confirm('아무것도 그리지 않았어요. 이대로 보낼까요?')) return;
+    const png = exportFace();
+    $('#faceDone').disabled = true;
+    socket.emit('student:face', { png, bg }, res => {
+      $('#faceDone').disabled = false;
+      if (!res || !res.ok) return toast((res && res.msg) || '보내지 못했어요. 다시 시도해 주세요.');
+      myFace = png; drawing = false; toast('내 캐릭터가 광장에 등장했어요! 👀'); render();
+    });
+  };
+  $('#redraw').onclick = () => { drawing = true; render(); };
+
+  // ---------- 화면 렌더 ----------
+  function render() {
+    if (!joined) return show('join');
+    me = view && view.me;
+    $('#whoText').textContent = me ? `${me.num}번 ${me.name} · ${me.mbti}` : '';
+    const ph = view ? view.phase : 'lobby';
+    if (drawing) return show('draw');
+    if (ph === 'question' && view.round) return renderQuestion();
+    if (ph === 'reveal' && view.round) return renderReveal();
+    if (ph === 'records') return renderEnd();
+    renderWait();
+  }
+  function renderWait() {
+    show('wait');
+    if (!me) return;
+    $('#wName').textContent = `${me.num}번 ${me.name}`;
+    const t = TEMPER(me.mbti);
+    $('#wMbti').textContent = me.mbti; $('#wMbti').style.background = TCOL[t];
+    $('#wBody').style.background = TCOL[t];
+    const f = $('#wFace');
+    if (myFace) { f.style.backgroundImage = `url(${myFace})`; f.style.backgroundColor = 'transparent'; }
+    else { f.style.backgroundImage = ''; f.style.backgroundColor = (me && me.faceBg) || '#ffe3c8'; }
+    $('#redraw').style.display = view && view.phase === 'lobby' ? '' : 'none';
+    $('#wMsg').innerHTML = view && view.phase === 'reveal'
+      ? '이번 문제에는 참여하지 않았어요.<br>다음 문제를 기다려 주세요!'
+      : '선생님 화면에서 내 캐릭터를 찾아보세요!<br>곧 밸런스 게임이 시작돼요.';
+  }
+  let lastRoundId = null;
+  function renderQuestion() {
+    show('question');
+    const r = view.round;
+    $('#qNo').textContent = `${r.emoji} ${r.no}번째 밸런스 게임 · ${r.role}`;
+    $('#qTitle').textContent = r.title;
+    const box = $('#opts');
+    if (lastRoundId !== r.id || box.children.length !== r.options.length) {
+      lastRoundId = r.id; box.innerHTML = '';
+      r.options.forEach((o, i) => {
+        const b = document.createElement('button');
+        b.className = `opt o${i}`;
+        b.innerHTML = `<div class="shape">${SHAPES[i]}</div><div class="txt"><small>${LETTERS[i]} ${o.emoji}</small>${o.text}</div>`;
+        b.onclick = () => {
+          if (navigator.vibrate) navigator.vibrate(30);
+          socket.emit('student:answer', { roundId: r.id, choice: i }, res => { if (!res || !res.ok) toast('지금은 선택할 수 없어요.'); });
+        };
+        box.appendChild(b);
+      });
+    }
+    const a = view.myAnswer;
+    box.classList.toggle('chosen', a !== null);
+    [...box.children].forEach((b, i) => b.classList.toggle('mine', i === a));
+    $('#qStatus').textContent = a === null ? '' : `✅ ${LETTERS[a]} 선택 완료! (결과 공개 전까지 바꿀 수 있어요)`;
+  }
+  function renderReveal() {
+    const r = view.round, a = view.myAnswer;
+    if (a === null) return renderWait();
+    show('reveal');
+    const o = r.options[a];
+    $('#rEmoji').textContent = o.emoji;
+    const box = $('#rChoice');
+    box.style.background = ['#e21b3c', '#1368ce', '#d89e00', '#26890c'][a];
+    box.textContent = `나의 선택 ${LETTERS[a]} · ${o.text}`;
+    const ins = view.insight;
+    $('#rInsight').style.display = ins ? '' : 'none';
+    if (ins) {
+      $('#rTrait').textContent = ins.trait;
+      $('#rJobs').innerHTML = ins.jobs.map(j => `<span>${j}</span>`).join('');
+    }
+  }
+  function renderEnd() {
+    show('end');
+    const h = (view.history || []);
+    $('#hist').innerHTML = h.length ? h.map((x, i) => `<div class="h"><b>${x.emoji} ${i + 1}. ${x.title}</b><div>👉 ${x.choice}</div><div style="color:#6c4cf1;font-weight:700">💼 ${x.jobs.slice(0, 3).join(' · ')}</div></div>`).join('')
+      : '<p class="sub">참여한 기록이 없어요.</p>';
+  }
+
+  // ---------- 소켓 ----------
+  socket.on('connect', () => { $('#dot').classList.add('on'); $('#offline').style.display = 'none'; });
+  socket.on('disconnect', () => { $('#dot').classList.remove('on'); $('#offline').style.display = 'block'; });
+  socket.on('hello', h => {
+    if (saved.sessionId === h.sessionId && saved.num && saved.name && saved.mbti) doJoin(true);
+    else {
+      // 새 수업이 시작됨 → 입장 화면부터
+      joined = false; drawing = false; view = null; myFace = null; strokes = []; redraw();
+      show('join');
+    }
+  });
+  socket.on('state', v => { view = v; if (v.me && v.me.hasFace && !myFace && !drawing) { /* 다른 기기에서 그린 경우 */ } render(); });
+  socket.on('kicked', p => {
+    joined = false; drawing = false; view = null; myFace = null; strokes = []; redraw();
+    saved.sessionId = null; localStorage.setItem(STORE, JSON.stringify(saved));
+    toast(p && p.reason ? p.reason : '다시 입장해 주세요.');
+    show('join');
+  });
+  show('join');
+})();
+</script>
+</body>
+</html>

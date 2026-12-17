@@ -90,8 +90,12 @@ const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 2e6, pingTimeout: 30000 });
 
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'three')));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
-app.get('/teacher', (req, res) => res.sendFile(path.join(__dirname, 'public', 'teacher.html')));
+// 화면 파일은 public 폴더에 있거나, (폴더 없이 올린 경우) server.js 옆에 있어도 됨
+const PUBLIC_DIR = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
+const WEB_FILES = ['index.html', 'teacher.html', 'teacher.js', 'teacher.css', 'world.js'];
+app.get('/', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
+app.get('/teacher', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'teacher.html')));
+app.get('/:file', (req, res, next) => (WEB_FILES.includes(req.params.file) ? res.sendFile(path.join(PUBLIC_DIR, req.params.file)) : next()));
 app.get('/qr.svg', async (req, res) => {
   const text = String(req.query.text || '').slice(0, 300);
   if (!text) return res.status(400).end();
